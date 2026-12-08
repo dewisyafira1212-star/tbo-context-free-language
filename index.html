@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context-Free Language &amp; Pushdown Automaton</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ivory: #F6F1E9;
+      --ivory-glass: rgba(255, 253, 249, 0.78);
+      --yellow: #F7C927;
+      --yellow-soft: #FDF2C5;
+      --green: #3AA658;
+      --green-soft: #DCF5E3;
+      --sky: #A0C6EC;
+      --sky-soft: #E5F1FC;
+      --beige: #D7BEA8;
+      --wood: #D5A86C;
+      --ink: #1E242B;
+      --ink-muted: #525D68;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { scroll-behavior: auto !important; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: var(--ivory);
+      color: var(--ink);
+      line-height: 1.7;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* GRAIN TEXTURE */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.036;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* AMBIENT COLOR BLOBS */
+    .bg-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(95px);
+      pointer-events: none;
+      z-index: 0;
+      animation: blobDrift 15s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 460px; height: 460px; background: rgba(160, 198, 236, 0.48); top: -90px; right: -80px; }
+    .blob-2 { width: 420px; height: 420px; background: rgba(247, 201, 39, 0.32); bottom: 10%; left: -100px; animation-delay: -6s; }
+    .blob-3 { width: 360px; height: 360px; background: rgba(58, 166, 88, 0.22); top: 48%; right: -70px; animation-delay: -10s; }
+
+    @keyframes blobDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, 34px) scale(1.07); }
+    }
+
+    /* SPLIT FLOATING DOCK NAVBAR (MENGGANTIKAN BAR PANJANG POLOS) */
+    .floating-dock {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 400;
+      width: min(95%, 1140px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .dock-island {
+      pointer-events: auto;
+      background: rgba(255, 253, 249, 0.85);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 4px 4px 0px var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dock-page-link {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 12px;
+      color: var(--ink-muted);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-page-link:hover { color: var(--ink); background: var(--sky-soft); }
+
+    .dock-page-link.active {
+      background: var(--yellow);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+    }
+
+    .dock-jump-link {
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      color: var(--ink);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .dock-jump-link:hover { background: var(--green-soft); transform: translateY(-2px); }
+
+    .dock-xp-pill {
+      pointer-events: auto;
+      background: var(--green);
+      color: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      padding: 8px 14px;
+      box-shadow: 4px 4px 0px var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .xp-mini-bar {
+      width: 64px; height: 8px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      overflow: hidden;
+    }
+
+    .xp-mini-fill {
+      height: 100%; width: 15%;
+      background: var(--yellow);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* HERO SECTION */
+    .hero-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 124px 24px 56px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-heading {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2.7rem, 5.5vw, 4.4rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .hero-heading .hl-pill {
+      display: inline-block;
+      background: var(--sky);
+      padding: 0 14px;
+      border-radius: 16px;
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      font-style: italic;
+      transform: rotate(-1.5deg);
+    }
+
+    .hero-lead {
+      font-size: 1.04rem;
+      color: var(--ink-muted);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta-row { display: flex; flex-wrap: wrap; gap: 14px; }
+
+    .btn-pop {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 24px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .btn-pop:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0px var(--ink); }
+    .btn-pop:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+
+    .btn-green { background: var(--green); color: #FFFFFF; }
+    .btn-ivory { background: #FFFFFF; color: var(--ink); }
+    .btn-yellow { background: var(--yellow); color: var(--ink); }
+
+    /* HERO ILLUSTRATION CARD */
+    .hero-art-card {
+      background: linear-gradient(155deg, var(--sky-soft) 0%, #FFFFFF 100%);
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      padding: 22px;
+      box-shadow: 8px 8px 0px var(--wood);
+    }
+
+    .svg-float { animation: floatArt 4s ease-in-out infinite alternate; }
+    @keyframes floatArt {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-7px); }
+    }
+
+    .stack-block-anim { animation: pulseStack 3s ease-in-out infinite; }
+    .stack-block-anim:nth-child(2) { animation-delay: 0.4s; }
+    .stack-block-anim:nth-child(3) { animation-delay: 0.8s; }
+    @keyframes pulseStack {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 10px 24px 80px;
+    }
+
+    /* CREATIVE SECTION HEADING */
+    .section-head {
+      margin: 70px 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 2px dashed rgba(30, 36, 43, 0.18);
+    }
+
+    .sec-badge-num {
+      width: 54px; height: 54px;
+      border-radius: 16px;
+      background: var(--yellow);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .sec-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--green);
+      margin-bottom: 3px;
+    }
+
+    .sec-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    /* ASYMMETRIC BENTO GRIDS + CENTERPIECE VISUAL LAYOUT */
+    .bento-1 {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 22px;
+    }
+
+    /* GRID 3 KOLOM DENGAN ILUSTRASI ANIMASI DI TENGAH-TENGAH */
+    .bento-centerpiece {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .bento-3 {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 22px;
+    }
+
+    .bento-card {
+      background: var(--ivory-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid var(--ink);
+      border-radius: 24px;
+      padding: 26px;
+      box-shadow: 6px 6px 0px rgba(30, 36, 43, 0.12);
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s ease;
+    }
+
+    .bento-card.visible { opacity: 1; transform: translateY(0); }
+    .bento-card:hover { transform: translateY(-5px); box-shadow: 8px 8px 0px var(--ink); }
+
+    .card-sky { background: linear-gradient(155deg, var(--sky-soft) 0%, #FFFFFF 100%); box-shadow: 6px 6px 0px var(--sky); }
+    .card-yellow { background: linear-gradient(155deg, var(--yellow-soft) 0%, #FFFFFF 100%); box-shadow: 6px 6px 0px var(--yellow); }
+    .card-green { background: linear-gradient(155deg, var(--green-soft) 0%, #FFFFFF 100%); box-shadow: 6px 6px 0px var(--green); }
+    .card-beige { background: linear-gradient(155deg, #EFE5D8 0%, #FFFFFF 100%); box-shadow: 6px 6px 0px var(--wood); }
+
+    .chip-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: #FFFFFF;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .bento-card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 10px; }
+    .bento-card p { font-size: 0.93rem; color: var(--ink-muted); }
+    .bento-card p + p { margin-top: 12px; }
+
+    code.tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      font-weight: 700;
+      background: var(--yellow-soft);
+      color: var(--ink);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(30, 36, 43, 0.2);
+    }
+
+    .formula-bar {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--ink);
+      color: var(--yellow);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      overflow-x: auto;
+    }
+
+    /* INTERACTIVE CHOMSKY TIER EXPLORER */
+    .tier-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+
+    .tier-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .tier-btn:hover { transform: translateX(4px); background: var(--yellow-soft); }
+    .tier-btn.active { background: var(--green); color: #FFFFFF; box-shadow: 3px 3px 0px var(--ink); }
+
+    .tier-note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1.5px dashed var(--ink);
+      font-size: 0.84rem;
+    }
+
+    /* INTERACTIVE DERIVATION STEPPER (BAGIAN INTERAKTIF BARU!) */
+    .deriv-stage {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--ink);
+    }
+
+    .deriv-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-height: 46px;
+    }
+
+    .deriv-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--sky-soft);
+      border: 1.5px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      animation: popScale 0.25s ease;
+    }
+
+    @keyframes popScale {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* INTERACTIVE PDA STACK CONSOLE */
+    .pda-box {
+      margin-top: 22px;
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 8px 8px 0px var(--green);
+    }
+
+    .pda-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    .preset-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--ivory);
+      border: 1.5px solid var(--ink);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset-btn.active, .preset-btn:hover { background: var(--sky); box-shadow: 2px 2px 0px var(--ink); }
+
+    .tape-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+
+    .tape-box {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1rem;
+      background: var(--ivory);
+      transition: all 0.25s ease;
+    }
+
+    .tape-box.now { background: var(--yellow); transform: translateY(-4px) scale(1.08); box-shadow: 3px 3px 0px var(--ink); }
+    .tape-box.past { opacity: 0.35; text-decoration: line-through; }
+
+    .stack-bucket {
+      background: var(--sky-soft);
+      border: 2px solid var(--ink);
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      min-height: 170px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 7px;
+    }
+
+    .stack-item {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      animation: dropItem 0.3s ease;
+    }
+
+    @keyframes dropItem {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Q&A REVEAL CARDS */
+    .qa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+    .qa-card {
+      background: #FFFFFF;
+      border: 2px solid var(--ink);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 5px 5px 0px var(--wood);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+    }
+
+    .qa-card:hover { transform: translate(-2px, -4px); box-shadow: 7px 7px 0px var(--ink); }
+    .qa-card.open { background: var(--green-soft); box-shadow: 6px 6px 0px var(--green); }
+    .qa-q { font-weight: 800; font-size: 1rem; margin: 10px 0 14px; }
+    .qa-a { display: none; padding-top: 12px; border-top: 1.5px dashed var(--ink); font-size: 0.9rem; }
+    .qa-card.open .qa-a { display: block; }
+    .qa-card.open .qa-tap { display: none; }
+    .qa-tap { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 700; color: var(--green); display: inline-flex; align-items: center; gap: 6px; }
+
+    /* MINI QUIZ */
+    .quiz-box {
+      background: linear-gradient(155deg, var(--yellow-soft) 0%, #FFFFFF 100%);
+      border: 2px solid var(--ink);
+      border-radius: 26px;
+      padding: 30px;
+      box-shadow: 8px 8px 0px var(--yellow);
+    }
+
+    .quiz-q-block { padding: 18px 0; border-bottom: 1.5px dashed rgba(30, 36, 43, 0.2); }
+    .quiz-q-block:last-of-type { border-bottom: none; }
+    .quiz-title { font-weight: 800; font-size: 1rem; margin-bottom: 12px; }
+    .quiz-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .opt-choice {
+      text-align: left;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .opt-choice:hover:not(:disabled) { background: var(--sky-soft); transform: translateX(3px); }
+    .opt-choice.right { background: var(--green); color: #FFFFFF; }
+    .opt-choice.wrong { background: #F87171; color: #FFFFFF; }
+    .quiz-msg { margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 700; }
+
+    /* NEXT STAGE BANNER */
+    .next-banner {
+      margin-top: 48px;
+      background: linear-gradient(135deg, var(--sky) 0%, #CFE3F7 100%);
+      border: 2px solid var(--ink);
+      border-radius: 26px;
+      padding: 36px 32px;
+      box-shadow: 8px 8px 0px var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+    }
+
+    /* END CREDITS FOOTER */
+    footer.end-credits {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .credit-roll-card {
+      width: min(100%, 540px);
+      background: rgba(255, 253, 249, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(30, 36, 43, 0.16);
+      border-radius: 20px;
+      padding: 20px 26px;
+    }
+
+    .credit-header {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .credit-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(30, 36, 43, 0.14);
+      font-size: 0.84rem;
+    }
+    .credit-line:last-child { border-bottom: none; }
+    .credit-key { font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: var(--ink-muted); }
+    .credit-val { font-weight: 700; }
+
+    @media (max-width: 960px) {
+      .hero-wrap, .bento-1, .bento-centerpiece, .bento-3, .pda-grid, .qa-grid, .quiz-opts {
+        grid-template-columns: 1fr;
+      }
+      .dock-jump-island, .dock-xp-pill { display: none; }
+      .floating-dock { justify-content: center; }
+    }
+
+    /* ANIMATED SECTION ICONS */
+    .sec-icon { margin-left: auto; width: 76px; height: 76px; flex-shrink: 0; filter: drop-shadow(3px 3px 0 rgba(30,36,43,.14)); }
+    .sec-icon *, .float-chip { transform-box: fill-box; transform-origin: center; }
+    .ic-pulse { animation: icPulse 2.6s ease-in-out infinite; }
+    .ic-pulse.d1 { animation-delay: .3s; } .ic-pulse.d2 { animation-delay: .6s; } .ic-pulse.d3 { animation-delay: .9s; }
+    @keyframes icPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    .ic-bob { animation: icBob 2.2s ease-in-out infinite alternate; }
+    @keyframes icBob { to { transform: translateY(-5px); } }
+    .ic-drop { animation: icDrop 3.2s ease-in-out infinite; }
+    .ic-drop.d1 { animation-delay: .5s; } .ic-drop.d2 { animation-delay: 1s; }
+    @keyframes icDrop { 0% { transform: translateY(-26px); opacity: 0; } 25%,85% { transform: translateY(0); opacity: 1; } 100% { opacity: 0; } }
+    .ic-wave { animation: icWave 1.8s ease-in-out infinite; }
+    @keyframes icWave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .ic-flow { animation: icFlow 1s linear infinite; }
+    @keyframes icFlow { to { stroke-dashoffset: -12; } }
+    .ic-draw { stroke-dasharray: 60; animation: icDraw 2.8s ease-in-out infinite; }
+    @keyframes icDraw { 0% { stroke-dashoffset: 60; } 40%,85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 60; } }
+    .hero-art-card { position: relative; }
+    .float-chip { position: absolute; font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: .85rem; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); animation: icBob 2.8s ease-in-out infinite alternate; }
+    .fc-1 { top: -16px; right: 14px; background: var(--yellow); }
+    .fc-2 { bottom: 18px; left: -14px; background: var(--green); color: #fff; animation-delay: -1s; }
+    .fc-3 { bottom: -14px; right: 26px; background: var(--sky); animation-delay: -1.8s; }
+    .bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    @media (max-width: 960px) { .bento-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .sec-icon { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .sec-icon *, .float-chip { animation: none !important; } }
+
+    /* LAYOUT POLISH: ruang napas, tipografi lebih besar, tanpa kartu yang melar kosong */
+    .section-head { margin: 112px 0 40px; padding-bottom: 22px; }
+    .container > :not(.section-head) + :not(.section-head) { margin-top: 32px; }
+    .bento-1, .bento-2, .bento-3, .purpose-grid, .mosaic-grid, .qa-grid { gap: 28px; }
+    .bento-1 { align-items: start; }
+    .bento-3 { align-items: stretch; }
+    .deriv-stage { min-height: 150px; }
+    .bento-2 { align-items: center; }
+    .bento-card { padding: 32px; }
+    .bento-card h3 { font-size: 1.28rem; line-height: 1.35; margin-bottom: 14px; }
+    .bento-card p { font-size: 1rem; line-height: 1.8; }
+    .bento-card p + p { margin-top: 16px; }
+    .chip-label { margin-bottom: 18px; }
+    .tall-card { display: flex; flex-direction: column; justify-content: flex-start; }
+    .tall-card .chip-label { align-self: flex-start; }
+    .tall-card .proof-strip { margin-top: auto; }
+    .tall-card h3 { font-size: 1.65rem; line-height: 1.25; }
+    .tall-card p { font-size: 1.06rem; }
+    .bento-card svg { max-width: 300px; margin-inline: auto; display: block; }
+    .hero-wrap { padding-bottom: 24px; }
+    .hero-lead { font-size: 1.1rem; line-height: 1.8; }
+    .formula-bar { margin-top: 22px; line-height: 1.7; }
+    .pda-box, .quiz-box, .pipeline-box, .dfa-tester { padding: 36px; }
+
+    /* ===== LAYOUT v2: panel hero, strip tumpang-tindih, band berwarna, kartu ilustrasi ===== */
+    .scroll-progress { position: fixed; top: 0; left: 0; height: 5px; width: 0; background: linear-gradient(90deg, var(--yellow), var(--green)); z-index: 600; }
+    .hero-wrap { margin: 96px auto 0; padding: 64px 60px 110px; background: linear-gradient(140deg, var(--sky-soft) 0%, #FFF8DC 55%, var(--green-soft) 100%); border: 2px solid var(--ink); border-radius: 48px; box-shadow: 10px 10px 0 var(--wood); }
+    .hero-wrap .hero-art-card { transform: rotate(2deg); }
+    .hero-strip { position: relative; z-index: 3; max-width: 1020px; margin: -62px auto 0; padding: 0 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .strip-card { display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 16px 18px; box-shadow: 5px 5px 0 var(--ink); transition: transform .25s ease; }
+    .strip-card:hover { transform: translateY(-6px) rotate(-1deg); }
+    .strip-card:nth-child(2) { transform: translateY(14px); } .strip-card:nth-child(2):hover { transform: translateY(8px) rotate(1deg); }
+    .strip-ico { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 14px; font: 800 .95rem 'JetBrains Mono', monospace; animation: icBob 2.4s ease-in-out infinite alternate; }
+    .strip-card b { display: block; font-size: .98rem; line-height: 1.3; }
+    .strip-card small { display: block; font-size: .8rem; color: var(--ink-muted); line-height: 1.4; margin-top: 2px; }
+    .band { margin: 120px -24px 0; padding: 0 48px 60px; border: 2px solid var(--ink); border-radius: 52px; position: relative; }
+    .band .section-head { margin-top: 0; padding-top: 52px; }
+    .band-sky { background: linear-gradient(170deg, var(--sky-soft), #fff 90%); box-shadow: 8px 8px 0 var(--sky); }
+    .band-green { background: linear-gradient(170deg, var(--green-soft), #fff 90%); box-shadow: 8px 8px 0 var(--green); }
+    .band-dark { background: var(--ink); color: #fff; box-shadow: 8px 8px 0 var(--yellow); }
+    .band-dark .sec-title { color: #fff; } .band-dark .sec-kicker { color: var(--yellow); }
+    .band-dark .section-head { border-bottom-color: rgba(255,255,255,.22); }
+    .band-dark .sec-icon { filter: none; }
+    .band > .section-head ~ * { margin-top: 32px; } .band > .section-head + * { margin-top: 0; }
+    .tall-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    .tall-ill .ill { margin: -32px -32px 26px; padding: 36px 14px 30px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; border-bottom: 2px solid var(--ink); border-radius: 22px 22px 0 0; background: rgba(255,255,255,.6); }
+    .tall-ill .ill span { min-width: 46px; height: 54px; padding: 0 8px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 13px; font: 800 1rem 'JetBrains Mono', monospace; animation: icWave 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * .16s); box-shadow: 2px 2px 0 var(--ink); }
+    .bento-card:nth-child(even):not(.visible) { transform: translate(28px, 28px); }
+    .bento-card:nth-child(odd):not(.visible) { transform: translate(-28px, 28px); }
+    .band-dark .bento-card, .band-dark .pda-box, .band-dark .pipeline-box, .band-dark .dfa-tester { color: var(--ink); }
+    .band-dark .bento-card:not([class*="card-"]) { background: #FFFBF3; backdrop-filter: none; }
+    @media (max-width: 960px) {
+      .hero-wrap { padding: 36px 24px 90px; border-radius: 34px; margin-top: 84px; }
+      .hero-strip, .tall-3 { grid-template-columns: 1fr; } .strip-card:nth-child(2) { transform: none; }
+      .band { margin-inline: -8px; padding: 0 22px 36px; border-radius: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .tall-ill .ill span, .strip-ico { animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="sp"></div>
+  <div class="grain-overlay"></div>
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <!-- SPLIT FLOATING DOCK NAVBAR (3 ISLANDS INTERAKTIF) -->
+  <nav class="floating-dock">
+    <!-- Island 1: Page Switcher -->
+    <div class="dock-island">
+      <a href="index.html" class="dock-page-link active">01. Context-Free Language</a>
+      <a href="pemanfaatan.html" class="dock-page-link">02. Pemanfaatan TBFA</a>
+    </div>
+
+    <!-- Island 2: Quick Section Jump -->
+    <div class="dock-island dock-jump-island">
+      <a href="#bab-what" class="dock-jump-link">Definisi</a>
+      <a href="#bab-why" class="dock-jump-link">Urgensi</a>
+      <a href="#bab-how" class="dock-jump-link">Grammar</a>
+      <a href="#bab-mesin" class="dock-jump-link">PDA</a>
+      <a href="#bab-examples" class="dock-jump-link">Contoh</a>
+      <a href="#bab-quiz" class="dock-jump-link">Latihan</a>
+    </div>
+
+  </nav>
+
+  <!-- HERO SECTION -->
+  <header class="hero-wrap">
+    <div>
+      <h1 class="hero-heading">
+        Context-Free <span class="hl-pill">Language</span> &amp; Pushdown Logic
+      </h1>
+      <p class="hero-lead">
+        Eksplorasi visual mengenai tata bahasa bebas konteks dalam Hierarki Chomsky, alasan mengapa memori berhingga tidak cukup, prinsip derivasi pohon sintaks, hingga simulasi interaktif memori Stack.
+      </p>
+      <div class="hero-cta-row">
+        <a href="#bab-what" class="btn-pop btn-green">
+          Mulai Belajar
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+        <a href="#bab-quiz" class="btn-pop btn-ivory">
+          Coba Mini Kuis
+        </a>
+      </div>
+    </div>
+
+    <!-- ILUSTRASI VEKTOR ANIMASI -->
+    <div class="hero-art-card"><span class="float-chip fc-1">{ }</span><span class="float-chip fc-2">&epsilon;</span><span class="float-chip fc-3">S &rarr; aSb</span>
+      <svg class="svg-float" viewBox="0 0 380 270" width="100%" height="auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="26" y="24" width="328" height="52" rx="14" fill="#FFFFFF" stroke="#1E242B" stroke-width="2.5"/>
+        <rect x="44" y="34" width="44" height="32" rx="8" fill="#A0C6EC" stroke="#1E242B" stroke-width="2"/>
+        <text x="66" y="55" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="15" fill="#1E242B">a</text>
+
+        <rect x="98" y="34" width="44" height="32" rx="8" fill="#F7C927" stroke="#1E242B" stroke-width="2"/>
+        <text x="120" y="55" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="15" fill="#1E242B">a</text>
+
+        <rect x="152" y="34" width="44" height="32" rx="8" fill="#3AA658" stroke="#1E242B" stroke-width="2"/>
+        <text x="174" y="55" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="15" fill="#FFFFFF">b</text>
+
+        <rect x="206" y="34" width="44" height="32" rx="8" fill="#D7BEA8" stroke="#1E242B" stroke-width="2"/>
+        <text x="228" y="55" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="15" fill="#1E242B">b</text>
+
+        <rect x="260" y="34" width="76" height="32" rx="8" fill="#F6F1E9" stroke="#1E242B" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <text x="298" y="54" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11" fill="#525D68">TAPE</text>
+
+        <path d="M120 78 L120 112" stroke="#1E242B" stroke-width="2.5" stroke-linecap="round"/>
+        <polygon points="113,108 127,108 120,118" fill="#1E242B"/>
+
+        <rect x="42" y="122" width="156" height="116" rx="20" fill="#F7C927" stroke="#1E242B" stroke-width="2.5"/>
+        <circle cx="84" cy="166" r="18" fill="#FFFFFF" stroke="#1E242B" stroke-width="2"/>
+        <text x="84" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12" fill="#1E242B">q0</text>
+        <path d="M104 166 L134 166" stroke="#1E242B" stroke-width="2"/>
+        <polygon points="131,161 139,166 131,171" fill="#1E242B"/>
+        <circle cx="158" cy="166" r="18" fill="#3AA658" stroke="#1E242B" stroke-width="2"/>
+        <text x="158" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12" fill="#FFFFFF">q1</text>
+        <text x="120" y="216" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11" fill="#1E242B">CONTROL UNIT</text>
+
+        <path d="M202 180 L236 180" stroke="#1E242B" stroke-width="2.5" stroke-dasharray="4 3"/>
+
+        <path d="M242 118 L242 230 C242 238 342 238 342 230 L342 118" fill="#FFFFFF" stroke="#1E242B" stroke-width="2.5"/>
+        <g class="stack-block-anim">
+          <rect x="254" y="132" width="76" height="26" rx="7" fill="#A0C6EC" stroke="#1E242B" stroke-width="2"/>
+          <text x="292" y="149" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11" fill="#1E242B">PUSH: A</text>
+        </g>
+        <g class="stack-block-anim">
+          <rect x="254" y="164" width="76" height="26" rx="7" fill="#D5A86C" stroke="#1E242B" stroke-width="2"/>
+          <text x="292" y="181" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11" fill="#1E242B">PUSH: A</text>
+        </g>
+        <rect x="254" y="196" width="76" height="26" rx="7" fill="#D7BEA8" stroke="#1E242B" stroke-width="2"/>
+        <text x="292" y="213" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="11" fill="#1E242B">Z0 (BASE)</text>
+      </svg>
+    </div>
+  </header>
+  <div class="hero-strip"><div class="strip-card"><span class="strip-ico" style="background:var(--yellow)">{ }</span><div><b>Tipe-2 Chomsky</b><small>Posisi CFL di hierarki bahasa</small></div></div><div class="strip-card"><span class="strip-ico" style="background:var(--green)">+S</span><div><b>PDA = NFA + Stack</b><small>Memori LIFO tak terbatas</small></div></div><div class="strip-card"><span class="strip-ico" style="background:var(--sky)">aⁿbⁿ</span><div><b>Bahasa klasik</b><small>Gagal di DFA, lolos di PDA</small></div></div></div>
+
+
+  <main class="container">
+
+    <!-- BAB 01: WHAT & RELASI DENGAN CHOMSKY -->
+    <div id="bab-what" class="section-head">
+      <div class="sec-badge-num">01</div>
+      <div>
+        <div class="sec-kicker">WHAT &amp; CHOMSKY RELATION</div>
+        <h2 class="sec-title">Apa itu Context-Free Language &amp; Relasinya dengan Chomsky?</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><rect class="ic-pulse" x="5" y="5" width="70" height="70" rx="18" fill="#E5F1FC" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-pulse d1" x="19" y="19" width="42" height="42" rx="12" fill="#F7C927" stroke="#1E242B" stroke-width="2.5"/><circle class="ic-pulse d2" cx="40" cy="40" r="9" fill="#3AA658" stroke="#1E242B" stroke-width="2.5"/></svg>
+    </div>
+
+    <div class="bento-1">
+      <article class="bento-card card-sky">
+        <span class="chip-label">Definisi Formal &amp; Posisi Hierarki</span>
+        <h3>Mengapa Disebut "Bebas Konteks"?</h3>
+        <p>
+          <strong>Context-Free Language (CFL)</strong> adalah kelas bahasa formal yang dibangkitkan oleh <strong>Context-Free Grammar (CFG)</strong>. Disebut <em>"bebas konteks"</em> karena setiap aturan produksinya selalu berbentuk <code class="tag">A &rarr; &alpha;</code>—ruas kiri hanya berisi <strong>satu variabel non-terminal tunggal</strong>. Artinya, variabel <code class="tag">A</code> boleh diganti menjadi <code class="tag">&alpha;</code> di mana saja tanpa mempedulikan simbol tetangga di kiri atau kanannya.
+        </p>
+        <p>
+          Dalam <strong>Hierarki Chomsky (1956)</strong>, CFL menempati <strong>Tipe-2</strong>. Ia mencakup seluruh <em>Regular Language</em> (Tipe-3), sekaligus menjadi himpunan bagian sejati dari <em>Context-Sensitive Language</em> (Tipe-1): <strong>Regular &sub; Context-Free &sub; Context-Sensitive &sub; Type-0</strong>.
+        </p>
+        <div class="formula-bar">
+          G = (V, &Sigma;, R, S) &nbsp;|&nbsp; Aturan Produksi: A &rarr; &alpha; &nbsp;(A &isin; V, &alpha; &isin; (V &cup; &Sigma;)*)
+        </div>
+      </article>
+
+      <aside class="bento-card card-beige">
+        <span class="chip-label">Interactive Hierarchy</span>
+        <h3>Klik Tingkat Chomsky</h3>
+        <div class="tier-list" id="tierList">
+          <div class="tier-btn" data-desc="Type-0 (Unrestricted Grammar): Dikenali Turing Machine. Aturan bebas tanpa pembatasan panjang simbol. Paling kuat tetapi jauh lebih berat diproses.">
+            <span><strong>Type-0</strong> Unrestricted</span>
+            <code class="tag">TM</code>
+          </div>
+          <div class="tier-btn" data-desc="Type-1 (Context-Sensitive Grammar): Dikenali Linear Bounded Automaton. Penggantian simbol bergantung pada konteks kiri/kanan (&alpha;A&beta; &rarr; &alpha;&gamma;&beta;).">
+            <span><strong>Type-1</strong> Context-Sensitive</span>
+            <code class="tag">LBA</code>
+          </div>
+          <div class="tier-btn active" data-desc="Type-2 (Context-Free Language): Fokus utama! Dikenali Pushdown Automaton (PDA). Mendukung struktur rekursif dan tanda kurung bersarang secara cepat.">
+            <span><strong>Type-2</strong> Context-Free</span>
+            <code class="tag">PDA</code>
+          </div>
+          <div class="tier-btn" data-desc="Type-3 (Regular Language): Dikenali Finite Automaton (DFA/NFA). Himpunan bagian dari CFL, tetapi tanpa Stack sehingga gagal mencocokkan jumlah simbol bersarang.">
+            <span><strong>Type-3</strong> Regular</span>
+            <code class="tag">DFA</code>
+          </div>
+        </div>
+        <div class="tier-note" id="tierNote">
+          Type-2 (Context-Free Language): Fokus utama! Dikenali Pushdown Automaton (PDA). Mendukung struktur rekursif dan tanda kurung bersarang secara cepat.
+        </div>
+      </aside>
+    </div>
+
+    <section class="band band-sky">
+<!-- BAB 02: WHY (SUSUNAN GRID DENGAN ILUSTRASI PARSE TREE DI TENGAH-TENGAH) -->
+    <div id="bab-why" class="section-head">
+      <div class="sec-badge-num" style="background:var(--sky);">02</div>
+      <div>
+        <div class="sec-kicker">WHY IT MATTERS</div>
+        <h2 class="sec-title">Mengapa Context-Free Language Dibutuhkan?</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><rect x="5" y="5" width="70" height="70" rx="18" fill="#FDF2C5" stroke="#1E242B" stroke-width="2.5"/><text class="ic-bob" x="40" y="51" font-size="30" font-family="JetBrains Mono, monospace" font-weight="800" text-anchor="middle" fill="#1E242B">{ }</text></svg>
+    </div>
+
+    <div class="bento-2">
+      <!-- Kiri -->
+      <article class="bento-card card-yellow">
+        <span class="chip-label">01 // Kelemahan Tipe-3</span>
+        <h3>DFA Mengalami "Amnesia" Memori</h3>
+        <p>
+          Finite Automaton hanya memiliki jumlah <em>state</em> yang terbatas sehingga gagal menghitung pola bersarang tak terbatas seperti <code class="tag">a<sup>n</sup>b<sup>n</sup></code> (jumlah <code class="tag">a</code> wajib sama persis dengan <code class="tag">b</code>).
+        </p>
+        <p>
+          Tanpa memori tambahan, mesin Tipe-3 tidak punya cara menyimpan catatan berapa banyak tanda kurung buka yang belum ditutup.
+        </p>
+      </article>
+
+
+      <!-- Kanan -->
+      <article class="bento-card card-green">
+        <span class="chip-label">02 // Struktur Rekursif &amp; Compiler</span>
+        <h3>Fondasi Sintaks Bahasa Pemrograman</h3>
+        <p>
+          Kode program penuh dengan struktur bersarang: blok kurung kurawal <code class="tag">{ ... { ... } ... }</code>, ekspresi aritmatika <code class="tag">((a + b) * c)</code>, serta tag HTML/XML.
+        </p>
+        <p>
+          CFL berada di titik paling ideal: cukup kuat untuk memodelkan sintaks bahasa pemrograman modern, tetapi tetap cepat di-<em>parse</em> oleh compiler.
+        </p>
+      </article>
+    </div>
+
+    </section>
+
+<!-- BAB 03: HOW (DENGAN INTERACTIVE DERIVATION BUILDER) -->
+    <div id="bab-how" class="section-head">
+      <div class="sec-badge-num" style="background:var(--green); color:#FFF;">03</div>
+      <div>
+        <div class="sec-kicker">HOW IT WORKS</div>
+        <h2 class="sec-title">Bagaimana Prinsip Kerja Context-Free Language?</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M40 22 L20 52 M40 22 L60 52" stroke="#1E242B" stroke-width="2.5" stroke-linecap="round"/><circle class="ic-pulse" cx="40" cy="22" r="12" fill="#F7C927" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-pulse d1" x="9" y="50" width="24" height="22" rx="7" fill="#A0C6EC" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-pulse d2" x="47" y="50" width="24" height="22" rx="7" fill="#3AA658" stroke="#1E242B" stroke-width="2.5"/></svg>
+    </div>
+
+    <div class="bento-3">
+      <aside class="bento-card card-beige">
+        <span class="chip-label">Alur Kerja Grammar</span>
+        <h3>3 Fase Pembangkitan String</h3>
+        <p><strong>1. Simbol Awal (<code class="tag">S</code>):</strong> Derivasi selalu dimulai dari satu variabel akar.</p>
+        <p><strong>2. Substitusi Rekursif:</strong> Variabel non-terminal diganti bertahap sesuai aturan produksi (<em>Leftmost</em> atau <em>Rightmost Derivation</em>).</p>
+        <p><strong>3. Berhenti di Terminal:</strong> Proses selesai saat seluruh simbol berubah menjadi huruf terminal.</p>
+      </aside>
+
+      <article class="bento-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <span class="chip-label" style="margin:0;">Interactive Derivation Builder</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-pop btn-yellow" id="btnDerivStep" style="padding:7px 14px; font-size:0.78rem;">Turunkan 1 Langkah +</button>
+            <button class="btn-pop btn-ivory" id="btnDerivReset" style="padding:7px 12px; font-size:0.78rem;">Ulang</button>
+          </div>
+        </div>
+        <h3 style="margin-top:12px;">Klik untuk Menurunkan String <code class="tag">aaabbb</code></h3>
+        <p style="font-size:0.88rem;">Aturan Produksi: <code class="tag">S &rarr; aSb | &epsilon;</code>. Tekan tombol kuning di atas untuk melihat string tumbuh bertahap:</p>
+        <div class="deriv-stage">
+          <div class="deriv-chain" id="derivChain">
+            <span class="deriv-pill">S</span>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="bento-2" style="margin-top:22px;">
+      <!-- Tengah: Visual Centerpiece Parse Tree SVG -->
+      <div class="bento-card" style="background:#FFFFFF; display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center;">
+        <span class="chip-label" style="background:var(--sky-soft);">Visual Parse Tree Structure</span>
+        <svg class="svg-float" viewBox="0 0 280 205" width="100%" height="auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Garis Cabang Pohon -->
+          <line x1="140" y1="34" x2="65" y2="95" stroke="#1E242B" stroke-width="2.5"/>
+          <line x1="140" y1="34" x2="140" y2="95" stroke="#1E242B" stroke-width="2.5"/>
+          <line x1="140" y1="34" x2="215" y2="95" stroke="#1E242B" stroke-width="2.5"/>
+
+          <line x1="140" y1="95" x2="95" y2="165" stroke="#1E242B" stroke-width="2.5"/>
+          <line x1="140" y1="95" x2="140" y2="165" stroke="#1E242B" stroke-width="2.5"/>
+          <line x1="140" y1="95" x2="185" y2="165" stroke="#1E242B" stroke-width="2.5"/>
+
+          <!-- Root S -->
+          <circle cx="140" cy="30" r="20" fill="#F7C927" stroke="#1E242B" stroke-width="2.5"/>
+          <text x="140" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="#1E242B">S</text>
+
+          <!-- Level 2 -->
+          <rect x="47" y="80" width="36" height="32" rx="9" fill="#A0C6EC" stroke="#1E242B" stroke-width="2.2"/>
+          <text x="65" y="101" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="#1E242B">a</text>
+
+          <circle cx="140" cy="96" r="19" fill="#F7C927" stroke="#1E242B" stroke-width="2.2"/>
+          <text x="140" y="101" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13" fill="#1E242B">S</text>
+
+          <rect x="197" y="80" width="36" height="32" rx="9" fill="#3AA658" stroke="#1E242B" stroke-width="2.2"/>
+          <text x="215" y="101" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="#FFFFFF">b</text>
+
+          <!-- Level 3 -->
+          <rect x="77" y="150" width="36" height="32" rx="9" fill="#A0C6EC" stroke="#1E242B" stroke-width="2.2"/>
+          <text x="95" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="#1E242B">a</text>
+
+          <circle cx="140" cy="166" r="17" fill="#D7BEA8" stroke="#1E242B" stroke-width="2"/>
+          <text x="140" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13" fill="#1E242B">&epsilon;</text>
+
+          <rect x="167" y="150" width="36" height="32" rx="9" fill="#3AA658" stroke="#1E242B" stroke-width="2.2"/>
+          <text x="185" y="171" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="#FFFFFF">b</text>
+        </svg>
+        <p style="font-size:0.82rem; font-weight:700; color:var(--ink);">Pohon Sintaks Simetris: <code class="tag">aabb</code></p>
+      </div>
+      <article class="bento-card card-yellow">
+        <span class="chip-label">Membaca Pohon Sintaks</span>
+        <h3>Pohon = Jejak Derivasi</h3>
+        <p>Akar adalah simbol awal <code class="tag">S</code>, simpul dalam adalah non-terminal yang sudah diganti, dan daun adalah terminal. Baca daun dari kiri ke kanan, maka terbentuklah string hasil (<code class="tag">aabb</code>).</p>
+        <p>Jika satu string punya lebih dari satu pohon, grammar-nya <strong>ambigu</strong>, dan inilah alasan compiler membutuhkan aturan prioritas operator.</p>
+      </article>
+    </div>
+
+    <section class="band band-dark">
+<!-- BAB 04: MESIN LOGIC (WHAT, HOW & SIMULATOR) -->
+    <div id="bab-mesin" class="section-head">
+      <div class="sec-badge-num" style="background:var(--wood);">04</div>
+      <div>
+        <div class="sec-kicker">MACHINE LOGIC</div>
+        <h2 class="sec-title">Mesin Logic: Pushdown Automaton (What &amp; How)</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M14 10 V68 H66 V10" fill="#E5F1FC" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-drop" x="22" y="48" width="36" height="14" rx="5" fill="#D5A86C" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-drop d1" x="22" y="32" width="36" height="14" rx="5" fill="#A0C6EC" stroke="#1E242B" stroke-width="2.5"/><rect class="ic-drop d2" x="22" y="16" width="36" height="14" rx="5" fill="#F7C927" stroke="#1E242B" stroke-width="2.5"/></svg>
+    </div>
+
+    <div class="bento-1">
+      <article class="bento-card">
+        <span class="chip-label">What // Definisi Mesin Logic</span>
+        <h3>Apa itu Pushdown Automaton (PDA)?</h3>
+        <p>
+          <strong>Pushdown Automaton (PDA)</strong> adalah mesin automata berhingga (NFA) yang dilengkapi satu unit memori tambahan berupa <strong>Stack (Tumpukan)</strong> berkapasitas tak terbatas dengan prinsip <strong>LIFO (Last-In, First-Out)</strong>.
+        </p>
+        <div class="formula-bar">
+          M = (Q, &Sigma;, &Gamma;, &delta;, q<sub>0</sub>, Z<sub>0</sub>, F) &nbsp;|&nbsp; &delta;(state, input, top_stack) &rarr; (new_state, stack_op)
+        </div>
+      </article>
+
+      <article class="bento-card card-yellow">
+        <span class="chip-label">How // Logika Stack</span>
+        <h3>3 Operasi Utama PDA</h3>
+        <p><strong>PUSH:</strong> Menumpuk penanda ke puncak Stack saat membaca simbol pembuka.</p>
+        <p><strong>POP:</strong> Mengambil simbol teratas Stack untuk mencocokkan pasangan simbol penutup.</p>
+        <p><strong>ACCEPT:</strong> String diterima jika pita habis dan Stack kembali menyisakan <code class="tag">Z<sub>0</sub></code>.</p>
+      </article>
+    </div>
+
+    <article class="bento-card card-sky" style="margin-top:22px;">
+      <span class="chip-label">CFG &hArr; PDA</span>
+      <h3>Dua Cara Memandang Bahasa yang Sama</h3>
+      <p>Setiap bahasa yang bisa dibangkitkan CFG pasti bisa dikenali sebuah PDA, begitu pula sebaliknya. CFG menjelaskan <em>bagaimana string dibangun</em>, sedangkan PDA menjelaskan <em>bagaimana string diperiksa</em>. Simulator di bawah memperlihatkan sisi PDA untuk <code class="tag">a<sup>n</sup>b<sup>n</sup></code>, bahasa yang sama dengan derivasi <code class="tag">S &rarr; aSb | &epsilon;</code> di atas.</p>
+    </article>
+
+    <!-- SIMULATOR INTERAKTIF PDA -->
+    <div class="pda-box">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <span class="chip-label" style="background:var(--yellow);">Interactive Stack Simulator</span>
+          <h3 style="margin:0;">Simulasi Langkah Demi Langkah PDA (<code class="tag">L = { a<sup>n</sup>b<sup>n</sup> }</code>)</h3>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-pop btn-green" id="btnNextPda" style="padding:10px 18px; font-size:0.82rem;">Jalankan Langkah &rarr;</button>
+          <button class="btn-pop btn-ivory" id="btnResetPda" style="padding:10px 16px; font-size:0.82rem;">Reset</button>
+        </div>
+      </div>
+
+      <div class="pda-grid">
+        <div>
+          <p style="font-size:0.84rem; font-weight:700; margin-bottom:8px;">Pilih String Uji:</p>
+          <div class="preset-row" id="presetRow">
+            <button class="preset-btn active" data-str="aabb">"aabb" (Valid)</button>
+            <button class="preset-btn" data-str="aaabbb">"aaabbb" (Valid)</button>
+            <button class="preset-btn" data-str="aab">"aab" (Invalid - Sisa Stack)</button>
+          </div>
+          <p style="font-size:0.84rem; font-weight:700;">Input Tape:</p>
+          <div class="tape-row" id="tapeRow"></div>
+          <p id="pdaLog" style="margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:0.84rem; font-weight:700; color:var(--green);">
+            [READY] Klik "Jalankan Langkah" untuk melihat operasi Push &amp; Pop.
+          </p>
+        </div>
+
+        <div>
+          <p style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; margin-bottom:6px;">
+            STACK MEMORY (LIFO)
+          </p>
+          <div class="stack-bucket" id="stackBucket">
+            <div class="stack-item" style="background:#D7BEA8;">Z<sub>0</sub> (BASE)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </section>
+
+<!-- BAB 05: EXAMPLES & KARTU PERTANYAAN -->
+    <div id="bab-examples" class="section-head">
+      <div class="sec-badge-num" style="background:var(--sky);">05</div>
+      <div>
+        <div class="sec-kicker">EXAMPLES</div>
+        <h2 class="sec-title">Contoh Grammar &amp; Penerapannya</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><g stroke="#1E242B" stroke-width="2.5"><rect class="ic-wave" style="animation-delay:0.0s" x="4" y="26" width="13" height="28" rx="5" fill="#A0C6EC"/><rect class="ic-wave" style="animation-delay:0.18s" x="19" y="26" width="13" height="28" rx="5" fill="#F7C927"/><rect class="ic-wave" style="animation-delay:0.36s" x="34" y="26" width="13" height="28" rx="5" fill="#3AA658"/><rect class="ic-wave" style="animation-delay:0.54s" x="49" y="26" width="13" height="28" rx="5" fill="#F7C927"/><rect class="ic-wave" style="animation-delay:0.72s" x="64" y="26" width="13" height="28" rx="5" fill="#A0C6EC"/></g></svg>
+    </div>
+
+    <div class="tall-3">
+      <article class="bento-card tall-ill card-green"><div class="ill"><span style="--i:0;background:#A0C6EC">a</span><span style="--i:1;background:#F7C927">b</span><span style="--i:2;background:#fff">c</span><span style="--i:3;background:#F7C927">b</span><span style="--i:4;background:#A0C6EC">a</span></div>
+        <span class="chip-label">Contoh 01 // Palindrom</span>
+        <h3>Bahasa Palindrom (<code class="tag">w c w<sup>R</sup></code>)</h3>
+        <p>Aturan: <code class="tag">S &rarr; aSa | bSb | c</code>. PDA menumpuk karakter sebelum <code class="tag">c</code>, lalu mencocokkannya terbalik lewat <em>Pop</em>.</p>
+      </article>
+      <article class="bento-card tall-ill card-sky"><div class="ill"><span style="--i:0;background:#fff">(</span><span style="--i:1;background:#F7C927">id</span><span style="--i:2;background:#D5A86C">+</span><span style="--i:3;background:#F7C927">id</span><span style="--i:4;background:#fff">)</span></div>
+        <span class="chip-label">Contoh 02 // Sintaks Kode</span>
+        <h3>Ekspresi Aritmatika &amp; Kurung</h3>
+        <p>Aturan: <code class="tag">E &rarr; E + E | E * E | (E) | id</code>. Setiap <code class="tag">(</code> di-<em>Push</em> dan wajib ditutup <code class="tag">)</code> agar tidak terjadi <em>Syntax Error</em>.</p>
+      </article>
+      <article class="bento-card tall-ill card-yellow"><div class="ill"><span style="--i:0;background:#A0C6EC">&lt;p&gt;</span><span style="--i:1;background:#3AA658">&lt;b&gt;</span><span style="--i:2;background:#3AA658">&lt;/b&gt;</span><span style="--i:3;background:#A0C6EC">&lt;/p&gt;</span></div>
+        <span class="chip-label">Contoh 03 // Markup</span>
+        <h3>Tag HTML/XML Bersarang</h3>
+        <p>Aturan: <code class="tag">S &rarr; &lt;t&gt; S &lt;/t&gt; | &epsilon;</code>. Tag terakhir yang dibuka harus ditutup lebih dulu, persis perilaku LIFO pada Stack.</p>
+      </article>
+    </div>
+
+    <section class="band band-green">
+<!-- BAB 06: MINI QUIZ -->
+    <div id="bab-quiz" class="section-head">
+      <div class="sec-badge-num" style="background:var(--yellow);">06</div>
+      <div>
+        <div class="sec-kicker">PRACTICE</div>
+        <h2 class="sec-title">Latihan: Kartu Pertanyaan &amp; Kuis</h2>
+      </div>
+      <svg class="sec-icon" viewBox="0 0 80 80" fill="none" aria-hidden="true"><circle cx="40" cy="40" r="35" fill="#FDF2C5" stroke="#1E242B" stroke-width="2.5"/><text class="ic-bob" x="40" y="54" font-size="40" font-family="JetBrains Mono, monospace" font-weight="800" text-anchor="middle" fill="#1E242B">?</text><circle class="ic-pulse d1" cx="68" cy="14" r="5" fill="#3AA658"/><circle class="ic-pulse" cx="12" cy="66" r="4" fill="#A0C6EC"/></svg>
+    </div>
+
+    <p style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; font-weight:700; margin-bottom:14px;">
+      // KLIK KARTU PERTANYAAN DI BAWAH UNTUK MEMUNCULKAN JAWABAN
+    </p>
+
+    <div class="qa-grid">
+      <div class="qa-card">
+        <div>
+          <span class="chip-label">Pertanyaan 01</span>
+          <div class="qa-q">Mengapa bahasa L = { a<sup>n</sup>b<sup>n</sup>c<sup>n</sup> } BUKAN termasuk Context-Free Language?</div>
+        </div>
+        <div class="qa-tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Klik untuk buka jawaban
+        </div>
+        <div class="qa-a">
+          Karena Pushdown Automaton hanya punya <strong>satu Stack</strong>. Setelah menghitung pasangan <code class="tag">a</code> dan <code class="tag">b</code>, isi Stack sudah kosong sehingga tidak ada memori tersisa untuk mencocokkan jumlah <code class="tag">c</code>.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div>
+          <span class="chip-label">Pertanyaan 02</span>
+          <div class="qa-q">Apa yang dimaksud dengan Ambiguous Grammar pada CFL?</div>
+        </div>
+        <div class="qa-tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Klik untuk buka jawaban
+        </div>
+        <div class="qa-a">
+          CFG yang menghasilkan <strong>dua atau lebih Parse Tree berbeda</strong> untuk satu string yang sama (contoh: <code class="tag">E &rarr; E+E | E*E</code> pada <code class="tag">2+3*4</code>), sehingga compiler perlu aturan prioritas operator agar tidak bingung.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div>
+          <span class="chip-label">Pertanyaan 03</span>
+          <div class="qa-q">Apa syarat aturan produksi pada Chomsky Normal Form (CNF)?</div>
+        </div>
+        <div class="qa-tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Klik untuk buka jawaban
+        </div>
+        <div class="qa-a">
+          Setiap aturan produksi wajib disederhanakan menjadi bentuk <code class="tag">A &rarr; BC</code> (tepat dua variabel non-terminal) atau <code class="tag">A &rarr; a</code> (satu simbol terminal tunggal).
+        </div>
+      </div>
+    </div>
+
+
+    <div class="quiz-box" style="margin-top:40px;">
+      <div class="quiz-q-block" data-ans="1">
+        <div class="quiz-title">1. Memori tambahan yang digunakan Pushdown Automaton untuk mengenali CFL adalah...</div>
+        <div class="quiz-opts">
+          <button class="opt-choice" data-idx="0">A. Infinite Two-Way Tape</button>
+          <button class="opt-choice" data-idx="1">B. Infinite LIFO Stack</button>
+          <button class="opt-choice" data-idx="2">C. Circular FIFO Queue</button>
+          <button class="opt-choice" data-idx="3">D. Fixed State Register</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+
+      <div class="quiz-q-block" data-ans="2">
+        <div class="quiz-title">2. Manakah aturan produksi yang valid dalam Context-Free Grammar?</div>
+        <div class="quiz-opts">
+          <button class="opt-choice" data-idx="0">A. aAb &rarr; aBbc</button>
+          <button class="opt-choice" data-idx="1">B. AB &rarr; ba</button>
+          <button class="opt-choice" data-idx="2">C. S &rarr; aSb | &epsilon;</button>
+          <button class="opt-choice" data-idx="3">D. aS &rarr; b</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+
+      <div class="quiz-q-block" data-ans="0">
+        <div class="quiz-title">3. Jika string "((())" diuji oleh PDA pengecek tanda kurung seimbang, hasil akhirnya adalah...</div>
+        <div class="quiz-opts">
+          <button class="opt-choice" data-idx="0">A. Rejected, karena masih ada sisa '(' di Stack</button>
+          <button class="opt-choice" data-idx="1">B. Accepted, karena simbol akhir adalah ')'</button>
+          <button class="opt-choice" data-idx="2">C. Infinite loop selamanya</button>
+          <button class="opt-choice" data-idx="3">D. Stack terhapus otomatis</button>
+        </div>
+        <div class="quiz-msg"></div>
+      </div>
+    </div>
+
+</section>
+
+  </main>
+
+  <!-- END CREDITS FOOTER -->
+  <footer class="end-credits"><div class="credit-roll-card" style="text-align:center;font-size:.84rem;">Disusun oleh <strong>Dewi Syafira Al Mukni</strong> &middot; <span style="font-family:'JetBrains Mono',monospace;font-weight:700;">D121251106</span></div></footer>
+
+  <script>
+        const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".bento-card").forEach((c) => obs.observe(c));
+
+    document.querySelectorAll('a[href^="#"]').forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        const t = document.querySelector(a.getAttribute("href"));
+        if (!t) return;
+        window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 88, behavior: "smooth" });
+      });
+    });
+
+    // Chomsky Tier Selector
+    const tierBtns = document.querySelectorAll(".tier-btn");
+    const tierNote = document.getElementById("tierNote");
+    tierBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tierBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        tierNote.textContent = btn.dataset.desc;
+      });
+    });
+
+    // Interactive Derivation Builder
+    const derivSteps = ["S", "aSb", "aaSbb", "aaaSbbb", "aaaεbbb", "aaabbb"];
+    let dIdx = 1;
+    const derivChain = document.getElementById("derivChain");
+    document.getElementById("btnDerivStep").addEventListener("click", () => {
+      if (dIdx < derivSteps.length) {
+        const isLast = dIdx === derivSteps.length - 1;
+        const arrow = document.createElement("span");
+        arrow.textContent = isLast ? "=" : "⇒";
+        const pill = document.createElement("span");
+        pill.className = "deriv-pill";
+        pill.textContent = derivSteps[dIdx];
+        if (isLast) {
+          pill.style.background = "var(--green)";
+          pill.style.color = "#FFFFFF";
+        }
+        derivChain.appendChild(arrow);
+        derivChain.appendChild(pill);
+        dIdx++;
+      }
+    });
+    document.getElementById("btnDerivReset").addEventListener("click", () => {
+      dIdx = 1;
+      derivChain.innerHTML = `<span class="deriv-pill">S</span>`;
+    });
+
+    // PDA Simulator
+    let testStr = "aabb";
+    let ptr = 0;
+    let stack = [];
+
+    const tapeRow = document.getElementById("tapeRow");
+    const stackBucket = document.getElementById("stackBucket");
+    const pdaLog = document.getElementById("pdaLog");
+
+    function renderSim() {
+      tapeRow.innerHTML = testStr.split("").map((c, i) => {
+        let cls = "tape-box";
+        if (i < ptr) cls += " past";
+        else if (i === ptr) cls += " now";
+        return `<div class="${cls}">${c}</div>`;
+      }).join("");
+
+      stackBucket.innerHTML = `<div class="stack-item" style="background:#D7BEA8;">Z<sub>0</sub> (BASE)</div>` +
+        stack.map((item) => `<div class="stack-item">PUSH: ${item}</div>`).join("");
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        testStr = btn.dataset.str;
+        ptr = 0; stack = [];
+        pdaLog.textContent = `[READY] String "${testStr}" siap diuji.`;
+        renderSim();
+      });
+    });
+
+    document.getElementById("btnNextPda").addEventListener("click", () => {
+      if (ptr < testStr.length) {
+        const ch = testStr[ptr];
+        if (ch === "a") {
+          stack.push("A");
+          pdaLog.textContent = `[STEP ${ptr + 1}] Baca '${ch}' -> PUSH 'A' ke Stack.`;
+        } else {
+          if (stack.length > 0) {
+            stack.pop();
+            pdaLog.textContent = `[STEP ${ptr + 1}] Baca '${ch}' -> POP 'A' dari Stack.`;
+          } else {
+            pdaLog.textContent = `[REJECTED] Stack kosong saat membaca '${ch}'!`;
+          }
+        }
+        ptr++;
+        renderSim();
+        if (ptr === testStr.length) {
+          if (stack.length === 0) {
+            pdaLog.textContent = `[ACCEPTED] Input selesai & Stack kembali ke Z0. String "${testStr}" VALID!`;
+                      } else {
+            pdaLog.textContent = `[REJECTED] Input selesai tapi masih tersisa ${stack.length} simbol 'A' di Stack!`;
+          }
+        }
+      }
+    });
+
+    document.getElementById("btnResetPda").addEventListener("click", () => {
+      ptr = 0; stack = [];
+      pdaLog.textContent = `[RESET] Simulasi diulang untuk "${testStr}".`;
+      renderSim();
+    });
+    renderSim();
+
+    // Q&A Cards
+    document.querySelectorAll(".qa-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        if (!card.classList.contains("open")) {
+          card.classList.add("open");
+        }
+      });
+    });
+
+    // Quiz
+    document.querySelectorAll(".quiz-q-block").forEach((blk) => {
+      const ans = blk.dataset.ans;
+      const opts = blk.querySelectorAll(".opt-choice");
+      const msg = blk.querySelector(".quiz-msg");
+      let done = false;
+      opts.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (done) return;
+          done = true;
+          if (btn.dataset.idx === ans) {
+            btn.classList.add("right");
+            msg.textContent = "BENAR";
+          } else {
+            btn.classList.add("wrong");
+            opts[Number(ans)].classList.add("right");
+            msg.textContent = "KURANG TEPAT // Jawaban benar ditandai hijau.";
+          }
+        });
+      });
+    });
+  addEventListener("scroll", () => {
+      document.getElementById("sp").style.width = (scrollY / (document.documentElement.scrollHeight - innerHeight) * 100) + "%";
+    });
+  </script>
+</body>
+</html>
